@@ -13,7 +13,7 @@ const productSchema = new mongoose.Schema({
         minLength: 3,
         maxLength: 100,
         trim: true,
-        lowercase: true,
+        
     },
     price: {
         type: Number,
@@ -25,7 +25,7 @@ const productSchema = new mongoose.Schema({
         type: String,
         required: true,
         minLength: 4,
-        maxLength: 500,
+        maxLength: 1000,
         trim: true,
     },
 
@@ -39,6 +39,11 @@ const productSchema = new mongoose.Schema({
         type: String,
         trim: true,
     },
+
+    category:{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Category",
+    }
     // createdAt:{
     //     type: Date,
     //     default: Date.now  // Para que se registre automaticamente la fecha de creacion del producto hacemos uso de Date.now sin los parentesis ya que sino se ejecutaria inmediatamente y no al crear cada producto
