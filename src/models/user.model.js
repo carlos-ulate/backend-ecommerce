@@ -12,6 +12,24 @@ const userSchema = new Schema({
         maxLength: 100
     },
 
+    lastName: {
+        type: String,
+        trim: true,
+        maxLength: 100
+    },
+
+    address: {
+        type: String,
+        trim: true,
+        maxLength: 200
+    },
+    zipCode: {
+        type: String,
+        trim: true,
+        maxLength: 20
+
+    },
+
     email: {
         type: String,
         unique: true, //  Garantiza que no haya dos usuarios con el mismo mail 
@@ -28,14 +46,14 @@ const userSchema = new Schema({
         type: String,
         required: true,
         minLength: 4,
-        
+
 
     },
 
     role: {
         type: String,
         default: "user",
-        enum: ["user", "client", "admin", "god"],
+        enum: ["user", "client", "admin", "god", "it", "payroll", "estudiante", "invitado"],
     },
 
     bornDate: {
@@ -55,12 +73,16 @@ const userSchema = new Schema({
     image: {
         type: String
 
+    },
+    active: {
+        type: Boolean,
+        default: true
     }
 
 }, { timestamps: true })
 
 
-const User = model ("User", userSchema )
+const User = model("User", userSchema)
 
 export default User
 

@@ -1,4 +1,7 @@
 import Product from "../models/product.model.js"
+import { v2 as cloudinary } from "cloudinary"
+// const { CLOUDINARY_SECRET, CLOUDINARY_CLOUD_NAME, CLOUDINARY_KEY } =   process.env
+
 
 //Funcion para obtener todos los productos
 export async function getProducts(req, res) {
@@ -7,7 +10,7 @@ export async function getProducts(req, res) {
     try {
         //obtener todos los productos desde la base de datos
 
-        const productos = await Product.find()
+        const productos = await Product.find().populate("category")
 
         return res.status(200).send({
             productos
@@ -34,7 +37,7 @@ export async function getProductById(req, res) {
         // Primero que debemos obtener el Id del producto que la persona que hace la solicitud esta buscando 
         const id = req.params.id;
 
-        const product = await Product.findById(id) // Si no lo encuentra, product sera null
+        const product = await Product.findById(id).populate("category")
 
 
         if (!product) {
@@ -67,13 +70,20 @@ export async function getProductById(req, res) {
 
 export async function createProduct(req, res) {
     try {
+        const imageUrl = req.file ? await uploadProductImage(req, res) : undefined
+        if (!req.body.category || req.body.category === "undefined") {
+            delete req.body.category
+        }
         //req.body.createdAt = '2020-01-01T00:00:00.00Z'
         req.body.createdAt = undefined
 
         //Aqui normalmente se recibiran los datos del producto desde req.body
         // const producto = req.body
 
-        const nuevoProducto = new Product(req.body);
+        const nuevoProducto = Product({
+            ...req.body,
+            image: imageUrl
+        });
 
         console.log(nuevoProducto)
 
@@ -117,9 +127,11 @@ export async function updateProduct(req, res) {
     try {
         // Primero obtenemos el id del producto  desde los parametros de la URL 
         const id = req.params.id;
-
+        if (!req.body.category || req.body.category === "undefined") {
+            delete req.body.category
+        }
         // Actualizar el producto
-        const updatedProduct = await Product.findByIdAndUpdate(id, req.body, {new: true, runValidators: true})
+        const updatedProduct = await Product.findByIdAndUpdate(id, req.body, { new: true, runValidators: true })
         console.log(updatedProduct)
         //a. El producto exista y se actualice
         //b. El producto no exista y se devueva un error 404
@@ -135,13 +147,13 @@ export async function updateProduct(req, res) {
         return res.status(200).send({
             success: true,
             product: updatedProduct,
-            message:"Producto actualizado correctamente "
+            message: "Producto actualizado correctamente "
 
         })
 
     } catch (error) {
         console.log(error)
-        return res.status(500).send({
+        return res.status(400).send({
             success: false,
             message: "Error al actualizar el producto"
         })
@@ -184,3 +196,39 @@ export async function deleteProduct(req, res) {
 
 
 }
+
+async function uploadProductImage(req) {
+    const file = req.file
+
+    cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_KEY,
+        api_secret: process.env.CLOUDINARY_SECRET
+    })
+
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+
+            {
+                folder: "ecommerce",
+
+            }
+
+            ,
+            function (error, result) {
+
+                if (error) {
+                    return reject(error)
+                }
+
+                return resolve(result.secure_url)
+            })
+        stream.end(file.buffer);
+    })
+}
+
+
+
+
+
+
