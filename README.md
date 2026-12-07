@@ -6,6 +6,11 @@
 
 Incluye autenticación y autorización mediante JWT con control de roles (`admin`), almacenamiento de imágenes en la nube con Cloudinary y la integración de **ONVO Pay** como pasarela de pago en entorno de pruebas, con confirmación de compras mediante webhooks firmados.
 
+## Despliegue
+El backend se encuentra desplegado en **Render**:
+
+- **URL base:** https://backend-ecommerce-oca0.onrender.com
+
 ## Tecnologías utilizadas
 
 - **Node.js + JavaScript (ESM):** entorno de ejecución con módulos ES (`"type": "module"`) y APIs nativas (`fetch`, `node:crypto`, `node:dns`, `Buffer`).
