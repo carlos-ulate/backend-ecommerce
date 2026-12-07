@@ -12,16 +12,32 @@ function getSecretKey() {
     return key
 }
 
+function getFrontendUrl() {
+    return (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "")
+}
+
+export function getPaymentReturnUrl(orderId, status) {
+    const base = getFrontendUrl()
+    return `${base}/payment/${status}?orderId=${orderId}`
+}
+
 // Crea una sesion de Checkout hospedado de ONVO para un pedido
-export async function createCheckoutSession({ lineItems, customerEmail, orderId }) {
+export async function createCheckoutSession({ lineItems, customerEmail, orderId, returnUrl }) {
     const body = {
         lineItems,
         metadata: { orderId: String(orderId) }
     }
 
     if (customerEmail) body.customerEmail = customerEmail
-    if (process.env.FRONTEND_SUCCESS_URL) body.redirectUrl = process.env.FRONTEND_SUCCESS_URL
-    if (process.env.FRONTEND_CANCEL_URL) body.cancelUrl = process.env.FRONTEND_CANCEL_URL
+
+    // Preferimos volver por nuestro backend para resolver el estado real (success/pending/failure)
+    const successUrl = returnUrl || process.env.FRONTEND_SUCCESS_URL || getPaymentReturnUrl(orderId, "success")
+    const cancelUrl = returnUrl
+        ? `${returnUrl}?canceled=1`
+        : (process.env.FRONTEND_CANCEL_URL || getPaymentReturnUrl(orderId, "failure"))
+
+    body.redirectUrl = successUrl
+    body.cancelUrl = cancelUrl
 
     const response = await fetch(`${getApiUrl()}/v1/checkout/sessions/one-time-link`, {
         method: "POST",

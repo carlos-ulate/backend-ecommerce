@@ -11,6 +11,9 @@ import { handleOnvoWebhook } from "./controllers/payment.controller.js"
 
 const app = express();
 
+// Detras de un proxy (Render) para leer correctamente el protocolo https al construir URLs de retorno
+app.set("trust proxy", 1)
+
 //CORS
 app.use( cors())
 

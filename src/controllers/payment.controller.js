@@ -2,7 +2,7 @@ import Order from "../models/order.model.js"
 import Product from "../models/product.model.js"
 import User from "../models/user.model.js"
 import WebhookEvent from "../models/webhookEvent.model.js"
-import { createCheckoutSession, verifyOnvoSignature } from "../services/onvo.service.js"
+import { createCheckoutSession, getPaymentReturnUrl, retrieveCheckoutSession, verifyOnvoSignature } from "../services/onvo.service.js"
 
 const CURRENCY = "USD"
 
@@ -69,10 +69,14 @@ export async function createCheckout(req, res) {
 
         const user = await User.findById(order.user)
 
+        const backendUrl = process.env.BACKEND_URL || `${req.protocol}://${req.get("host")}`
+        const returnUrl = `${backendUrl}/api/payments/return/${order._id}`
+
         const session = await createCheckoutSession({
             lineItems,
             customerEmail: user?.email,
-            orderId: order._id
+            orderId: order._id,
+            returnUrl
         })
 
         order.onvoSessionId = session.id
@@ -98,6 +102,51 @@ export async function createCheckout(req, res) {
             success: false,
             message: "Error al crear la sesion de pago"
         })
+    }
+}
+
+// Redirige al frontend con el estado correcto del pago (fallback por si no llega el webhook)
+export async function handlePaymentReturn(req, res) {
+    try {
+        const { id } = req.params
+
+        const order = await Order.findById(id)
+
+        if (!order) {
+            return res.redirect(getPaymentReturnUrl(id, "failure"))
+        }
+
+        let status = "pending"
+
+        if (order.paymentStatus === "paid") {
+            status = "success"
+        } else if (order.paymentStatus === "failed") {
+            status = "failure"
+        } else if (order.onvoSessionId) {
+            try {
+                const session = await retrieveCheckoutSession(order.onvoSessionId)
+                const sessionStatus = session?.status
+                const paymentStatus = session?.paymentStatus
+
+                if (paymentStatus === "paid" || sessionStatus === "complete" || sessionStatus === "succeeded") {
+                    status = "success"
+                } else if (sessionStatus === "expired" || sessionStatus === "canceled" || sessionStatus === "failed") {
+                    status = "failure"
+                }
+            } catch (error) {
+                console.log("No se pudo consultar la sesion de ONVO al regresar", error)
+            }
+        }
+
+        // Si el comprador cancelo el checkout y no hay pago, mostramos failure
+        if (status === "pending" && req.query.canceled) {
+            status = "failure"
+        }
+
+        return res.redirect(getPaymentReturnUrl(id, status))
+    } catch (error) {
+        console.log(error)
+        return res.redirect(getPaymentReturnUrl(req.params.id, "failure"))
     }
 }
 
