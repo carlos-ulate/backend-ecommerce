@@ -48,10 +48,10 @@ Incluye autenticación y autorización mediante JWT con control de roles (`admin
 ```bash
 git clone [https://github.com/carlos-ulate/ecommerce-backend.git](https://github.com/carlos-ulate/ecommerce-backend.git)
 ```
-Entra a la carpeta del proyecto:
+2.Entra a la carpeta del proyecto:
 
-2. Bash
-```cd ecommerce-backend
+ ```Bash
+cd ecommerce-backend
 ```
 3.Instala las dependencias:
 ```Bash
