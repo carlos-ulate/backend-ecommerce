@@ -6,19 +6,24 @@ import userRoutes from  "./routes/user.routes.js"
 import cors from "cors"
 import orderRoutes from "./routes/order.routes.js"
 import categoryRoutes from "./routes/category.routes.js"
+import paymentRoutes from "./routes/payment.routes.js"
+import { handleOnvoWebhook } from "./controllers/payment.controller.js"
 
 const app = express();
 
 //CORS
 app.use( cors())
 
+// Webhook de ONVO: debe recibir el body crudo ANTES de express.json() para validar la firma
+app.post("/webhooks/onvo", express.raw({ type: "application/json" }), handleOnvoWebhook)
 
 //Middleware para parsear el body de las solicitudes como JSON
 app.use(  express.json() )
 
  
 
-app.use([userRoutes ,productRoutes, orderRoutes, categoryRoutes])// Endpoints para todas las rutas 
+// Endpoints de la app bajo /api (el webhook de ONVO queda fuera, en /webhooks/onvo)
+app.use("/api", [userRoutes, productRoutes, orderRoutes, categoryRoutes, paymentRoutes])
 
 
 export default app;

@@ -40,8 +40,22 @@ const orderSchema = new Schema({
         type: String,
         required: true,
         enum: [
-            "cash", "card", "transfer"
+            "cash", "card", "transfer", "onvo"
         ]
+    },
+    paymentStatus: {
+        type: String,
+        enum: ["pending", "paid", "failed", "refunded"],
+        default: "pending"
+    },
+    onvoSessionId: {
+        type: String
+    },
+    onvoPaymentIntentId: {
+        type: String
+    },
+    paidAt: {
+        type: Date
     },
 
 
